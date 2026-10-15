@@ -5,6 +5,7 @@ SDK de Node.js para usar las capacidades de [TilcAI](https://github.com/TilcAI) 
 - **Pagos crosschain en USDC** desde **Avalanche** y **Monad** hacia **Stellar** (Circle CCTP V2), con gas patrocinado.
 - **Emisión de cuentas inteligentes (SCA)** con passkey en Avalanche, Monad y Stellar.
 - **x402**: cobrar y pagar recursos HTTP en USDC en las tres redes (comprador, vendedor y cliente del facilitador).
+- **Cobro con QR bancario** (`tilcai.qr`) con proveedores de respaldo.
 - **Vault de desembolsos** (pagar en cadena compras cobradas fuera de ella), **monitorización** de eventos y estado del relayer.
 - **Contratos de `tilcai-core`** sin red: IDs, máquinas de estado, política determinista, intents, mandates y aprobaciones.
 
@@ -160,6 +161,26 @@ Detalles que importan:
 - En Stellar, el pagador solo firma la *auth entry* de Soroban; el sobre va sin firmas y el relayer paga la comisión. El SDK usa credenciales *legacy* (`authV2: false`), el formato con el que se probó el facilitador.
 - Un rechazo de negocio **no** es un error HTTP: `verify` responde `isValid:false` y `settle` responde `success:false`, con 200. Lee el cuerpo.
 - Si `settle` agota el tiempo (504), la transacción pudo salir: concilia por hash; **no** firmes un payload nuevo.
+
+## Cobro con QR bancario (`tilcai.qr`)
+
+TilcAI emite un QR bancario con su proveedor principal y, si falla, con los de respaldo de su lista
+(Banco Económico → Red Enlace ATC QR Simple → QR MLD). Montos en bolivianos, texto decimal.
+
+```ts
+const qr = await tilcai.qr.create({ amount: "12.50", description: "Compra 42", reference: "pedido-42" });
+qr.provider;                 // quién lo emitió; qr.attempts dice quién falló antes
+const png = QrApi.image(qr); // Uint8Array con el PNG
+const paid = await tilcai.qr.waitForPayment(qr.id);   // PAID, o lanza QR_CANCELLED / QR_EXPIRED / WAIT_TIMEOUT
+await tilcai.qr.cancel(qr.id);                        // donde el proveedor lo permite (Banco Económico)
+```
+
+- `reference` hace idempotente el pedido: pedir dos veces con la misma devuelve el mismo QR.
+- Si ningún proveedor puede, lanza `ALL_PROVIDERS_FAILED` y `error.attempts` trae el detalle.
+- `provider` (`baneco`, `atc-simple`, `atc-mld`, `mock`) fuerza uno sin fallback: **solo desarrollo**,
+  la instancia lo rechaza en mainnet. Con el mock activo (`health().qrMock === "on"`) el mock
+  es el único proveedor y no se mueve dinero.
+- El estado (`get`) se refresca del banco que emitió el QR; un pago aparece en `payment`.
 
 ## Vault, monitorización y relayer
 

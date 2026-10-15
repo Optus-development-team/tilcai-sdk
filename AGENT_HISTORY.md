@@ -85,3 +85,17 @@ Backend de WillFolks integrado con `tilcai-sdk` (instalado desde el tarball de `
 ### Salida
 
 Repositorio público https://github.com/TilcAI/tilcai-sdk creado con gh y publicado en `main` (sin secretos: comprobado contra los valores de los `.env` locales; `results/`, `dist/` y `node_modules/` ignorados). El primer CI falló porque `node --test` no expande globs en Node 18/20: el script de pruebas lista los archivos y `engines` pasa a >=20 (viem necesita `crypto` global). CI en verde en Node 20 y 22.
+
+## 2026-10-15T22:17:34Z · saulchoque · Claude Code (Sonnet 5.5)
+
+- **Sesión:** https://claude.ai/code/session_0185g9fsVV9T5JBDkvrYoGqs
+- **Rama:** `feat/qr-collections` (sin push)
+- **Repositorios:** `tilcai-sdk`, `optipagos-backend`, `tilcai-infrastructure`
+
+### Prompt
+
+> verifica que el SDK de tilcai funciona con los nuevos cambios al QR, luego implementa el SDK de tilcai a optipagos (reemplaza la forma actual en la que optipagos usa tilcai en favor del SDK) (la generacion de qr debe de funcionar tanto como en el numero de pruebas como en el de producción) y pon los servicios de optipagos en linea (configura las subrutas de ngrok como antes) verifica el funcionamiento de los qrs
+
+### Salida
+
+El SDK no tenía soporte de QR: se añadió `tilcai.qr` (create, get, list, cancel, providers, waitForPayment, image), `TilcaiError.attempts` y `Health.qr`; versión 0.2.0. 82 pruebas pasan y se verificó contra una instancia real (Baneco emite, idempotencia, cancelación; ATC con HTTP 429 del sandbox).

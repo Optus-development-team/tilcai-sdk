@@ -10,6 +10,8 @@ export interface TilcaiErrorInit {
   recovery?: string | undefined;
   /** Extra server-side explanation (`detail`) when the API sent one. */
   detail?: string | undefined;
+  /** Provider attempts of a QR that could not be issued (`ALL_PROVIDERS_FAILED`). */
+  attempts?: unknown[] | undefined;
   cause?: unknown;
 }
 
@@ -18,6 +20,8 @@ export class TilcaiError extends Error {
   readonly code: string;
   readonly recovery: string | undefined;
   readonly detail: string | undefined;
+  /** Which providers were tried, in order, when a QR could not be issued. */
+  readonly attempts: unknown[] | undefined;
 
   constructor(init: TilcaiErrorInit) {
     super(init.message, init.cause === undefined ? undefined : { cause: init.cause });
@@ -26,6 +30,7 @@ export class TilcaiError extends Error {
     this.code = init.code;
     this.recovery = init.recovery;
     this.detail = init.detail;
+    this.attempts = init.attempts;
   }
 
   /** True when repeating the same request (same idempotency key) is safe and likely to help. */

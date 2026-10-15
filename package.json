@@ -1,6 +1,6 @@
 {
   "name": "tilcai-sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "SDK de Node.js para TilcAI: pagos USDC crosschain (CCTP V2) desde Avalanche y Monad hacia Stellar, emisión de cuentas inteligentes (SCA), x402, vault de desembolsos y monitorización",
   "type": "module",
   "main": "./dist/index.cjs",

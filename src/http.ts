@@ -120,7 +120,7 @@ export class Http {
 
 /** Maps a non-2xx answer to a TilcaiError, keeping the API's `tilcai-shared-v1` envelope. */
 export function errorFromResponse(status: number, json: unknown, text: string): TilcaiError {
-  const body = json as { error?: { code?: string; message?: string; recovery?: string }; detail?: string };
+  const body = json as { error?: { code?: string; message?: string; recovery?: string }; detail?: string; attempts?: unknown };
   const env = body.error;
   return new TilcaiError({
     status,
@@ -128,5 +128,6 @@ export function errorFromResponse(status: number, json: unknown, text: string): 
     message: env?.message ?? (text.slice(0, 300) || `HTTP ${status}`),
     recovery: env?.recovery,
     detail: body.detail,
+    ...(Array.isArray(body.attempts) ? { attempts: body.attempts } : {}),
   });
 }

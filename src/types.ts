@@ -24,6 +24,8 @@ export interface Health {
   vaultStellar: "on" | "off";
   accounts: "on" | "off";
   qrMock: "on" | "off";
+  /** QR collection gateway: its mode and provider order, or `"off"` when none is configured. Absent on older instances. */
+  qr?: { mode: "live" | "mock"; providers: string[] } | "off";
   monitor: "push" | "local";
 }
 

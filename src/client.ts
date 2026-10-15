@@ -4,6 +4,7 @@ import { Http, type FetchLike } from "./http.js";
 import { MonitorApi, RelayerApi } from "./monitor.js";
 import { SOURCE_NETWORKS, type Environment, type EvmNetworkId } from "./networks.js";
 import { PaymentsApi } from "./payments.js";
+import { QrApi } from "./qr.js";
 import type { Health, Route } from "./types.js";
 import { VaultApi } from "./vault.js";
 
@@ -35,6 +36,8 @@ export class Tilcai {
   readonly payments: PaymentsApi;
   readonly accounts: AccountsApi;
   readonly vault: VaultApi;
+  /** Bank QR collections: Banco Económico and Red Enlace ATC with fallback (`/v1/qr`). */
+  readonly qr: QrApi;
   readonly monitor: MonitorApi;
   readonly relayer: RelayerApi;
   private readonly http: Http;
@@ -60,6 +63,7 @@ export class Tilcai {
     this.payments = new PaymentsApi(this.http, env);
     this.accounts = new AccountsApi(this.http, env);
     this.vault = new VaultApi(this.http, env);
+    this.qr = new QrApi(this.http);
     this.monitor = new MonitorApi(this.http);
     this.relayer = new RelayerApi(this.http);
   }

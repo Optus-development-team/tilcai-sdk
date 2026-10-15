@@ -22,6 +22,7 @@ export {
 } from "./networks.js";
 export { PaymentsApi, assertSignable, type CreatePaymentInput, type PayOptions, type PayResult, type QuoteInput, type WaitOptions } from "./payments.js";
 export { AccountsApi, type CreateAccountInput, type WaitForAccountOptions } from "./accounts.js";
+export { QrApi, type CreateQrInput, type QrAttempt, type QrCollection, type QrPayment, type QrProviderId, type QrProviderStatus, type QrState, type WaitForQrOptions } from "./qr.js";
 export { VaultApi, type DisburseInput, type WaitForDisbursementOptions } from "./vault.js";
 export { MonitorApi, RelayerApi, type EventsQuery, type StreamOptions } from "./monitor.js";
 export { EvmRelayer, type EvmRelayerOptions, type RelayedStatus, type RelayedTransaction, type SendCall, type WaitForTransactionOptions } from "./relayer-evm.js";

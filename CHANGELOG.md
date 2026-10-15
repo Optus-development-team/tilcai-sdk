@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — 2026-10-15
+
+- `tilcai.qr`: cobros con QR bancario (`/v1/qr`). `create` emite con el proveedor principal de la instancia y cae a los de respaldo (Banco Económico → Red Enlace ATC QR Simple → QR MLD); `get`, `list`, `cancel`, `providers` y `waitForPayment`. `QrApi.image()` devuelve el PNG.
+- `provider` en `create`: fuerza un proveedor sin fallback; solo para desarrollo, la instancia lo rechaza en mainnet.
+- `TilcaiError.attempts`: los proveedores probados cuando ningún proveedor pudo emitir (`ALL_PROVIDERS_FAILED`).
+- `Health.qr`: modo y orden de proveedores de la pasarela de QR.
+- Requiere una instancia de tilcai-infrastructure con la pasarela de QR (rama `feat/qr-providers-fallback`).
+
 ## 0.1.0 — 2026-10-13
 
 Primera versión.
