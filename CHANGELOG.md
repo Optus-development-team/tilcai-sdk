@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- Add `tilcai.auth.context()` for own tenant/scopes/environment/credential metadata.
+- Add sync/async `apiKeyProvider` for secret-manager rotation without client replacement.
+- Redact provider failures and reject redirects for API calls and event streams.
+- Preserve static API keys and existing payments/accounts/QR methods.
+- Refresh vulnerable transitive dependencies within the existing dependency ranges.
+
 ## 0.2.0 — 2026-10-15
 
 - `tilcai.qr`: cobros con QR bancario (`/v1/qr`). `create` emite con el proveedor principal de la instancia y cae a los de respaldo (Banco Económico → Red Enlace ATC QR Simple → QR MLD); `get`, `list`, `cancel`, `providers` y `waitForPayment`. `QrApi.image()` devuelve el PNG.

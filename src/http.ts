@@ -5,6 +5,7 @@ export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 export interface HttpOptions {
   baseUrl: string;
   apiKey?: string | undefined;
+  apiKeyProvider?: (() => string | Promise<string>) | undefined;
   timeoutMs: number;
   fetch: FetchLike;
   /** Extra attempts for GETs and for POSTs that carry an idempotency key. */
@@ -45,13 +46,16 @@ export class Http {
     return `${this.opts.baseUrl}${path}${s ? `?${s}` : ""}`;
   }
 
-  headers(o: RequestOptions = {}): Record<string, string> {
+  async headers(o: RequestOptions = {}): Promise<Record<string, string>> {
     const h: Record<string, string> = { accept: "application/json", ...this.opts.headers };
     if (o.auth !== false) {
-      if (!this.opts.apiKey) {
+      let key: string | undefined;
+      try { key = this.opts.apiKeyProvider ? await this.opts.apiKeyProvider() : this.opts.apiKey; }
+      catch { throw new TilcaiError({ status: 0, code: "CREDENTIAL_UNAVAILABLE", message: "credential provider failed", recovery: "AUTHENTICATE" }); }
+      if (!key) {
         throw new TilcaiError({ status: 0, code: "NO_API_KEY", message: "no apiKey configured for this TilcAI client", recovery: "AUTHENTICATE" });
       }
-      h.authorization = `Bearer ${this.opts.apiKey}`;
+      h.authorization = `Bearer ${key}`;
     }
     if (o.body !== undefined) h["content-type"] = "application/json";
     if (o.idempotencyKey) h["idempotency-key"] = o.idempotencyKey;
@@ -80,13 +84,14 @@ export class Http {
   }
 
   private async once<T>(method: string, path: string, o: RequestOptions): Promise<{ status: number; body: T }> {
-    const headers = this.headers(o);
+    const headers = await this.headers(o);
     const timeout = AbortSignal.timeout(o.timeoutMs ?? this.opts.timeoutMs);
     const signal = o.signal ? AbortSignal.any([o.signal, timeout]) : timeout;
     let res: Response;
     try {
       res = await this.opts.fetch(this.url(path, o.query), {
         method,
+        redirect: "error",
         headers,
         body: o.body === undefined ? undefined : JSON.stringify(o.body),
         signal,

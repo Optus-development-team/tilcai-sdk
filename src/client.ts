@@ -1,3 +1,4 @@
+import { AuthApi } from "./auth.js";
 import { AccountsApi } from "./accounts.js";
 import { TilcaiError } from "./errors.js";
 import { Http, type FetchLike } from "./http.js";
@@ -13,6 +14,8 @@ export interface TilcaiOptions {
   baseUrl?: string;
   /** Bearer key: an operator key, or a tenant key with the scopes `payments`, `accounts:read`, `accounts:write`. */
   apiKey?: string;
+  /** Resolve the current secret per request (e.g. secret manager rotation). Takes precedence over apiKey. */
+  apiKeyProvider?: () => string | Promise<string>;
   /** Which TilcAI environment this client expects. Aliases like `"avalanche"` resolve against it. Default `testnet`. */
   environment?: Environment;
   /** Per-request timeout. Default 20 s. */
@@ -35,6 +38,7 @@ export class Tilcai {
   readonly environment: Environment;
   readonly payments: PaymentsApi;
   readonly accounts: AccountsApi;
+  readonly auth: AuthApi;
   readonly vault: VaultApi;
   /** Bank QR collections: Banco Económico and Red Enlace ATC with fallback (`/v1/qr`). */
   readonly qr: QrApi;
@@ -54,6 +58,7 @@ export class Tilcai {
     this.http = new Http({
       baseUrl,
       apiKey: options.apiKey ?? process.env.TILCAI_API_KEY,
+      apiKeyProvider: options.apiKeyProvider,
       timeoutMs: options.timeoutMs ?? 20_000,
       retries: options.retries ?? 2,
       fetch: options.fetch ?? ((input, init) => fetch(input, init)),
@@ -61,6 +66,7 @@ export class Tilcai {
     });
     const env = () => this.environment;
     this.payments = new PaymentsApi(this.http, env);
+    this.auth = new AuthApi(this.http);
     this.accounts = new AccountsApi(this.http, env);
     this.vault = new VaultApi(this.http, env);
     this.qr = new QrApi(this.http);

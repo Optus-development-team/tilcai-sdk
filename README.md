@@ -276,3 +276,34 @@ npm run smoke       # empaqueta, instala el tarball en un proyecto vacío y lo c
 ## Licencia
 
 MIT
+
+## Third-party credentials (0.3.0)
+
+For Optipagos/Fexpo-style backend integrations, obtain a tenant key from the TilcAI operator
+with only the required scopes. Use a separate key per service and environment. New backend
+keys expire by default after 90 days and are revocable; key-management commands run on the
+operator host, not in the SDK or model tools.
+
+```ts
+const tilcai = new Tilcai({
+  baseUrl: process.env.TILCAI_API_URL,
+  apiKeyProvider: async () => secretManager.currentTilcaiKey(), // your secret manager
+});
+const context = await tilcai.auth.context();
+// context: own tenantId, scopes, environment, safe credential metadata and expiry.
+```
+
+`apiKeyProvider` overrides static `apiKey` and TILCAI_API_KEY and runs before each protected
+request/retry. Use a sync callback if your secret is in memory. Provider failures send no
+request and redact provider exception details. HTTP redirects are rejected, including event
+streams. Health remains public. A 401 is not automatically retried or replaced with another
+credential. After rotating a static key, construct a new client or use a provider.
+
+Deploy the backend auth endpoint/migration before using `auth.context()`. Backend migration 7
+preserves legacy keys; existing issued keys are testnet-only and retain their prior expiry
+policy until rotated. Historical tenant_legacy payments do not change ownership automatically.
+
+The existing [tilcai-mcp](https://github.com/TilcAI/tilcai-mcp) stdio connector adds
+`tilcai_auth_context` and TILCAI_API_KEY_FILE for mounted secret rotation. OAuth/PKCE is the
+planned model for remote multiuser MCP and delegated user access; these backend API keys do
+not grant user consent or an OAuth token flow.

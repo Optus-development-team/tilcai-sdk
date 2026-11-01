@@ -42,13 +42,14 @@ export class MonitorApi {
     let cursor = opts.after;
     for (;;) {
       if (opts.signal?.aborted) return;
-      const headers = this.http.headers();
+      const headers = await this.http.headers();
       headers.accept = "text/event-stream";
       if (cursor !== undefined) headers["last-event-id"] = String(cursor);
       let res: Response;
       try {
         res = await this.http.opts.fetch(this.http.url("/v1/monitor/stream", cursor !== undefined ? { after: cursor } : undefined), {
           headers,
+          redirect: "error",
           ...(opts.signal ? { signal: opts.signal } : {}),
         });
       } catch (e) {

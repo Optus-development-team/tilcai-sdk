@@ -34,3 +34,5 @@ export type { FetchLike } from "./http.js";
 export type * from "./types.js";
 export * as x402 from "./x402/index.js";
 export * as core from "./core/index.js";
+
+export { AuthApi, type AuthContext, type TenantScope } from "./auth.js";
