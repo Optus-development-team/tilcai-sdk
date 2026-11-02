@@ -307,3 +307,16 @@ The existing [tilcai-mcp](https://github.com/TilcAI/tilcai-mcp) stdio connector 
 `tilcai_auth_context` and TILCAI_API_KEY_FILE for mounted secret rotation. OAuth/PKCE is the
 planned model for remote multiuser MCP and delegated user access; these backend API keys do
 not grant user consent or an OAuth token flow.
+
+## Estado de la entrega · 2026-11-02 UTC
+
+La rama `feat/third-party-credentials` está publicada; `f27f333` incorpora `auth.context()` y
+`apiKeyProvider` para claves dinámicas por solicitud/reintento. Requiere el backend de
+credenciales compatible, incluida la migración 7. Una clave revocada o vencida no se renueva
+por sí sola: la emisión y rotación se administran con la CLI del operador del backend.
+
+Evidencia previa: 85 tests, typecheck, build ESM/CJS y comprobaciones del paquete. Publicar
+una rama Git no acredita publicación de esta versión en npm ni habilitación de todas las rutas
+financieras en producción. El soporte de una función depende del entorno y despliegue del backend.
+[Contrato y despliegue](https://github.com/TilcAI/documentation/blob/main/3-CONSTRUCCION/CREDENCIALES_TERCEROS_IMPLEMENTACION_2026-11-01.md) · [Estado de entrega](https://github.com/TilcAI/documentation/blob/main/3-CONSTRUCCION/ESTADO_REPOSITORIOS_2026-11-01.md).
+La [facturación SIN](https://github.com/TilcAI/documentation/blob/main/2-ARQUITECTURA/TILCAI_FACTURACION_SIN_2026-11-01.md) permanece propuesta; no se añade una API fiscal al SDK.
