@@ -223,3 +223,17 @@ Actualicé el README de este repositorio con su alcance en la entrega, ramas pub
 ### Salida
 
 Se incorporaron auth.context() y apiKeyProvider dinámico para cargar la credencial en cada solicitud y reintento, con errores redactados y rechazo de redirecciones. Requiere backend compatible con endpoint de introspección. Validación previa: 85 tests, typecheck y builds ESM/CJS.
+
+## 2026-11-02T02:59:28Z · saulchoque · Codex / gpt-6.1-terra
+
+- **Sesión:** n/d
+- **Rama:** feat/third-party-credentials
+- **Repositorios:** tilcai-infrastructure, tilcai-sdk, tilcai-mcp
+
+### Prompt
+
+> genial, crea un documento en todas las ramas asociadas a mis implementaciones explicando que se implemento y como, estos son archivos exclusivos de las ramas y no deben llegar a main
+
+### Salida
+
+Se creó `IMPLEMENTACION_RAMA_CREDENCIALES_SDK.md` con alcance, implementación, validación y pendientes de esta rama. El documento indica que debe excluirse del resultado de integración a main.
