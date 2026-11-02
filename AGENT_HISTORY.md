@@ -209,3 +209,17 @@ Documentación: [resultados y ramas](/home/saul-bms/proyectos/tilcai/documentati
 ### Salida
 
 Actualicé el README de este repositorio con su alcance en la entrega, ramas publicadas, enlaces a la documentación y pendientes. Los cambios se publicaron en la rama indicada. Se revisaron el formato del diff y los enlaces locales de los README; no se modificó código ni se ejecutaron pruebas funcionales.
+
+## 2026-11-02T02:49:26Z · saulchoque · Codex / gpt-6.1-terra
+
+- **Sesión:** n/d
+- **Rama:** feat/third-party-credentials
+- **Repositorios:** tilcai-infrastructure, tilcai-sdk, tilcai-mcp
+
+### Prompt
+
+> actualiza el agents history en las ramas de mis implementaciones, asi como un resumen de lo que se implemento en la rama y como
+
+### Salida
+
+Se incorporaron auth.context() y apiKeyProvider dinámico para cargar la credencial en cada solicitud y reintento, con errores redactados y rechazo de redirecciones. Requiere backend compatible con endpoint de introspección. Validación previa: 85 tests, typecheck y builds ESM/CJS.
