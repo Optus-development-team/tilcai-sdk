@@ -29,3 +29,7 @@ Primera versión.
 - `EvmRelayer`: envía llamadas a contratos por un relayer EVM de TilcAI (la cuenta del relayer es `msg.sender` y paga el gas), con espera de confirmación y errores tipados; para contratos que autentican por una firma en el calldata.
 - `SoftwarePasskey`: passkey en memoria para agentes y pruebas, con aserciones que la cuenta acepta igual que las de un navegador.
 - Verificado en testnet con fondos reales (`npm run live`, `npm run e2e:wallet`, `npm run e2e:sca`) y con servidores simulados (`npm test`).
+
+## 0.4.0 — integración local de Core
+
+Dependencia compilada Core 0.1.0, contratos compartidos y eliminación de espejos del SDK cuando corresponde. Distribución por registro pendiente; la publicación se bloquea mientras se usen dependencias file.

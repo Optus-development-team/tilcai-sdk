@@ -18,10 +18,18 @@ try {
   run("npm", ["pack", "--silent", "--pack-destination", packDir], root);
   const tarball = join(packDir, readdirSync(packDir).find((f) => f.endsWith(".tgz")));
 
+  // Stage the compiled Core package as a sibling, matching local-development dependency layout.
+  const corePack = join(work, "core-pack");
+  mkdirSync(corePack);
+  run("npm", ["pack", "--ignore-scripts", "--silent", "--pack-destination", corePack], resolve(root, "../tilcai-core"));
+  const coreDir = join(work, "tilcai-core");
+  mkdirSync(coreDir);
+  run("tar", ["-xzf", join(corePack, readdirSync(corePack).find(f => f.endsWith(".tgz"))), "--strip-components=1", "-C", coreDir], work);
+
   const app = join(work, "app");
   mkdirSync(app);
   writeFileSync(join(app, "package.json"), JSON.stringify({ name: "smoke", private: true, type: "module" }));
-  run("npm", ["install", "--no-audit", "--no-fund", "--silent", tarball], app);
+  run("npm", ["install", "--no-audit", "--no-fund", "--silent", join(corePack, readdirSync(corePack).find(f => f.endsWith(".tgz"))), tarball], app);
 
   const check = `
     const sdk = IMPORT_SDK;

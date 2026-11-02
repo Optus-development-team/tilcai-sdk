@@ -1,7 +1,8 @@
 import type { NetworkId } from "./networks.js";
 
 /** Shared payment state of `tilcai-shared-v1`. */
-export type PaymentState = "NOT_ATTEMPTED" | "PREPARED" | "SENT" | "SETTLED" | "FAILED" | "UNCERTAIN";
+export type { PaymentState } from "tilcai-core/contracts";
+import type { PaymentState } from "tilcai-core/contracts";
 
 /** Detailed CCTP state of a crosschain payment. */
 export type CrosschainState = "AWAITING_BURN" | "BURN_SUBMITTED" | "BURN_CONFIRMED" | "ATTESTED" | "MINT_SUBMITTED" | "SETTLED" | "FAILED";
@@ -83,20 +84,10 @@ export interface Payment {
   updatedAt: string;
 }
 
-export interface TypedData {
-  domain: Record<string, unknown>;
-  types: Record<string, Array<{ name: string; type: string }>>;
-  primaryType: string;
-  message: Record<string, unknown>;
-}
-
-export interface UnsignedCall {
-  chainId: number;
-  to: string;
-  data: string;
-  value: string;
-  description: string;
-}
+import type { TypedData as SharedTypedData } from "tilcai-core/api";
+export type TypedData = SharedTypedData<Record<string, Array<{ name: string; type: string }>>>;
+export type { UnsignedCall } from "tilcai-core/api";
+import type { UnsignedCall } from "tilcai-core/api";
 
 export interface PaymentAuthorization {
   router: string;
@@ -214,20 +205,8 @@ export interface CreatedDisbursement {
   replayed: boolean;
 }
 
-export type MonitorSeverity = "info" | "warning" | "error";
-export type MonitorSource = "tilcai" | "relayer" | "qr-simple";
-
-export interface MonitorEvent {
-  seq: number;
-  id: string;
-  type: string;
-  source: MonitorSource;
-  severity: MonitorSeverity;
-  subject: string | null;
-  summary: string;
-  data: Record<string, unknown>;
-  at: string;
-}
+export type { MonitorSeverity, MonitorSource, MonitorEvent } from "tilcai-core/monitor";
+import type { MonitorEvent } from "tilcai-core/monitor";
 
 export interface MonitorEventsPage {
   schema: string;

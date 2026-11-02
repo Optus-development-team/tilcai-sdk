@@ -10,5 +10,5 @@ export default defineConfig({
   sourcemap: false,
   splitting: true,
   // Optional peers are loaded lazily with import(); they must never be bundled.
-  external: ["viem", "viem/accounts", "@stellar/stellar-sdk"],
+  external: [/^tilcai-core(?:\/|$)/, "viem", "viem/accounts", "@stellar/stellar-sdk"],
 });

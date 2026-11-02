@@ -9,7 +9,7 @@ SDK de Node.js para usar las capacidades de [TilcAI](https://github.com/TilcAI) 
 - **Vault de desembolsos** (pagar en cadena compras cobradas fuera de ella), **monitorización** de eventos y estado del relayer.
 - **Contratos de `tilcai-core`** sin red: IDs, máquinas de estado, política determinista, intents, mandates y aprobaciones.
 
-Cero dependencias en runtime. `viem` y `@stellar/stellar-sdk` son opcionales y solo se cargan cuando una función los necesita. ESM y CommonJS, con tipos.
+Core es una dependencia de runtime externa y compilada. `viem` y `@stellar/stellar-sdk` son opcionales y solo se cargan cuando una función los necesita. ESM y CommonJS, con tipos.
 
 ```sh
 npm install tilcai-sdk
@@ -320,3 +320,9 @@ una rama Git no acredita publicación de esta versión en npm ni habilitación d
 financieras en producción. El soporte de una función depende del entorno y despliegue del backend.
 [Contrato y despliegue](https://github.com/TilcAI/documentation/blob/main/3-CONSTRUCCION/CREDENCIALES_TERCEROS_IMPLEMENTACION_2026-11-01.md) · [Estado de entrega](https://github.com/TilcAI/documentation/blob/main/3-CONSTRUCCION/ESTADO_REPOSITORIOS_2026-11-01.md).
 La [facturación SIN](https://github.com/TilcAI/documentation/blob/main/2-ARQUITECTURA/TILCAI_FACTURACION_SIN_2026-11-01.md) permanece propuesta; no se añade una API fiscal al SDK.
+
+## Contratos centralizados · Core 0.1.0
+
+Esta rama consume entradas compiladas de Core y conserva separados los módulos experimentales.
+Consultar [integración, compatibilidad y distribución](docs/CORE_INTEGRATION.md).
+La dependencia file es para desarrollo con repositorios hermanos; requiere compilar Core primero.
