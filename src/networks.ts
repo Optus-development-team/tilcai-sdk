@@ -6,10 +6,8 @@
  */
 import { TilcaiError } from "./errors.js";
 
-export type Environment = "testnet" | "mainnet";
-export type EvmNetworkId = "eip155:43113" | "eip155:43114" | "eip155:10143";
-export type StellarNetworkId = "stellar:testnet" | "stellar:pubnet";
-export type NetworkId = EvmNetworkId | StellarNetworkId;
+import type { Environment, EvmNetworkId, StellarNetworkId, NetworkId } from "tilcai-core/networks";
+export type { Environment, EvmNetworkId, StellarNetworkId, NetworkId } from "tilcai-core/networks";
 /** Friendly names accepted wherever a network is expected. */
 export type NetworkAlias = "avalanche" | "avalanche-fuji" | "monad" | "monad-testnet" | "stellar";
 

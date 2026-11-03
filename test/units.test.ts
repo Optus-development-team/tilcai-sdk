@@ -48,6 +48,9 @@ test("registry values: Monad signs under the EIP-712 name USDC, Fuji under USD C
 test("amounts are exact: no floats, no silent rounding", () => {
   assert.equal(decimalToAtomic("1.25", 6), 1_250_000n);
   assert.equal(decimalToAtomic("0.0000001", 7), 1n);
+  assert.equal(atomicToDecimal(123n, 0), "123");
+  assert.equal(atomicToDecimal(-123n, 0), "-123");
+  assert.equal(decimalToAtomic(" 001.25 ", 6), 1_250_000n);
   assert.equal(atomicToDecimal(1_250_000n, 6), "1.25");
   assert.equal(atomicToDecimal("10", 6), "0.00001");
   assert.equal(atomicToDecimal(5_000_000n, 6), "5");

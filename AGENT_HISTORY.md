@@ -85,3 +85,211 @@ Backend de WillFolks integrado con `tilcai-sdk` (instalado desde el tarball de `
 ### Salida
 
 Repositorio público https://github.com/TilcAI/tilcai-sdk creado con gh y publicado en `main` (sin secretos: comprobado contra los valores de los `.env` locales; `results/`, `dist/` y `node_modules/` ignorados). El primer CI falló porque `node --test` no expande globs en Node 18/20: el script de pruebas lista los archivos y `engines` pasa a >=20 (viem necesita `crypto` global). CI en verde en Node 20 y 22.
+
+## 2026-10-15T22:17:34Z · saulchoque · Claude Code (Sonnet 5.5)
+
+- **Sesión:** https://claude.ai/code/session_0185g9fsVV9T5JBDkvrYoGqs
+- **Rama:** `feat/qr-collections` (sin push)
+- **Repositorios:** `tilcai-sdk`, `optipagos-backend`, `tilcai-infrastructure`
+
+### Prompt
+
+> verifica que el SDK de tilcai funciona con los nuevos cambios al QR, luego implementa el SDK de tilcai a optipagos (reemplaza la forma actual en la que optipagos usa tilcai en favor del SDK) (la generacion de qr debe de funcionar tanto como en el numero de pruebas como en el de producción) y pon los servicios de optipagos en linea (configura las subrutas de ngrok como antes) verifica el funcionamiento de los qrs
+
+### Salida
+
+El SDK no tenía soporte de QR: se añadió `tilcai.qr` (create, get, list, cancel, providers, waitForPayment, image), `TilcaiError.attempts` y `Health.qr`; versión 0.2.0. 82 pruebas pasan y se verificó contra una instancia real (Baneco emite, idempotencia, cancelación; ATC con HTTP 429 del sandbox).
+
+## 2026-11-01T06:46:23Z · saulchoque · Codex / gpt-6.1-sol
+
+- **Sesión:** n/d
+- **Rama:** feat/third-party-credentials
+- **Repositorios:** TilcAI/documentation, tilcai-infrastructure, tilcai-sdk, tilcai-mcp, tilcai-core, tilcai-web, tilcai-cctp-engine, .github
+
+### Prompt
+
+> actualiza todos los repositorios del proyecto, analiza el proyecto tilcai-infraestructure y planea la resolucion y modificaciones para resolver las issues asignadas, asi tambien investiga y crea documentacion para implementar facturacion enlinea para terceros y una fase intermedia facturando todo con una sola empresa usando el servicio de impuestos nacionales de bolivia
+
+### Salida
+
+Actualicé los **8 repositorios**, preservando tus cambios locales.
+
+- **Correcciones:** rama `fix/saulchoque-vault-soroban-2026-11-01`, con cambios para #28, #35 y #42.
+- **Credenciales:** rama `feat/third-party-credentials`, basada en las correcciones. API keys por tenant y entorno, caducidad, rotación, revocación e introspección.
+- **SDK y MCP:** ramas `feat/third-party-credentials`, con soporte para rotación e inspección de permisos.
+
+**Tests:** backend 206, SDK 85, MCP 7, Soroban 12 y despliegue 5: todos pasan. También pasaron typecheck, builds y comprobaciones entre backend, SDK y MCP.
+
+Documentación: [resultados y ramas](/home/saul-bms/proyectos/tilcai/documentation/3-CONSTRUCCION/ESTADO_REPOSITORIOS_2026-11-01.md), [credenciales](/home/saul-bms/proyectos/tilcai/documentation/3-CONSTRUCCION/CREDENCIALES_TERCEROS_IMPLEMENTACION_2026-11-01.md) y [facturación SIN: empresa única y terceros](/home/saul-bms/proyectos/tilcai/documentation/2-ARQUITECTURA/TILCAI_FACTURACION_SIN_2026-11-01.md).
+
+**Pendiente:** completar archivo/restauración real para #32 y verificar íntegramente la normativa/anexo SIN 2026. La facturación está documentada, todavía no implementada. Los cambios quedan locales, sin despliegue ni publicación.
+
+## 2026-11-01T06:46:23Z · saulchoque · Codex / gpt-6.1-sol
+
+- **Sesión:** n/d
+- **Rama:** feat/third-party-credentials
+- **Repositorios:** TilcAI/documentation, tilcai-infrastructure, tilcai-sdk, tilcai-mcp, tilcai-core, tilcai-web, tilcai-cctp-engine, .github
+
+### Prompt
+
+> posteriormente, luego de realizar la planeacion, realiza la implementacion y modificaciones necesarias  en una rama separada para tilcai infraestructure, realiza tests
+
+### Salida
+
+Actualicé los **8 repositorios**, preservando tus cambios locales.
+
+- **Correcciones:** rama `fix/saulchoque-vault-soroban-2026-11-01`, con cambios para #28, #35 y #42.
+- **Credenciales:** rama `feat/third-party-credentials`, basada en las correcciones. API keys por tenant y entorno, caducidad, rotación, revocación e introspección.
+- **SDK y MCP:** ramas `feat/third-party-credentials`, con soporte para rotación e inspección de permisos.
+
+**Tests:** backend 206, SDK 85, MCP 7, Soroban 12 y despliegue 5: todos pasan. También pasaron typecheck, builds y comprobaciones entre backend, SDK y MCP.
+
+Documentación: [resultados y ramas](/home/saul-bms/proyectos/tilcai/documentation/3-CONSTRUCCION/ESTADO_REPOSITORIOS_2026-11-01.md), [credenciales](/home/saul-bms/proyectos/tilcai/documentation/3-CONSTRUCCION/CREDENCIALES_TERCEROS_IMPLEMENTACION_2026-11-01.md) y [facturación SIN: empresa única y terceros](/home/saul-bms/proyectos/tilcai/documentation/2-ARQUITECTURA/TILCAI_FACTURACION_SIN_2026-11-01.md).
+
+**Pendiente:** completar archivo/restauración real para #32 y verificar íntegramente la normativa/anexo SIN 2026. La facturación está documentada, todavía no implementada. Los cambios quedan locales, sin despliegue ni publicación.
+
+## 2026-11-01T06:46:23Z · saulchoque · Codex / gpt-6.1-sol
+
+- **Sesión:** n/d
+- **Rama:** feat/third-party-credentials
+- **Repositorios:** TilcAI/documentation, tilcai-infrastructure, tilcai-sdk, tilcai-mcp, tilcai-core, tilcai-web, tilcai-cctp-engine, .github
+
+### Prompt
+
+> continua
+
+### Salida
+
+Actualicé los **8 repositorios**, preservando tus cambios locales.
+
+- **Correcciones:** rama `fix/saulchoque-vault-soroban-2026-11-01`, con cambios para #28, #35 y #42.
+- **Credenciales:** rama `feat/third-party-credentials`, basada en las correcciones. API keys por tenant y entorno, caducidad, rotación, revocación e introspección.
+- **SDK y MCP:** ramas `feat/third-party-credentials`, con soporte para rotación e inspección de permisos.
+
+**Tests:** backend 206, SDK 85, MCP 7, Soroban 12 y despliegue 5: todos pasan. También pasaron typecheck, builds y comprobaciones entre backend, SDK y MCP.
+
+Documentación: [resultados y ramas](/home/saul-bms/proyectos/tilcai/documentation/3-CONSTRUCCION/ESTADO_REPOSITORIOS_2026-11-01.md), [credenciales](/home/saul-bms/proyectos/tilcai/documentation/3-CONSTRUCCION/CREDENCIALES_TERCEROS_IMPLEMENTACION_2026-11-01.md) y [facturación SIN: empresa única y terceros](/home/saul-bms/proyectos/tilcai/documentation/2-ARQUITECTURA/TILCAI_FACTURACION_SIN_2026-11-01.md).
+
+**Pendiente:** completar archivo/restauración real para #32 y verificar íntegramente la normativa/anexo SIN 2026. La facturación está documentada, todavía no implementada. Los cambios quedan locales, sin despliegue ni publicación.
+
+## 2026-11-01T06:46:23Z · saulchoque · Codex / gpt-6.1-sol
+
+- **Sesión:** n/d
+- **Rama:** feat/third-party-credentials
+- **Repositorios:** TilcAI/documentation, tilcai-infrastructure, tilcai-sdk, tilcai-mcp, tilcai-core, tilcai-web, tilcai-cctp-engine, .github
+
+### Prompt
+
+> posteriormente, analiza y planea la implementacion de un sistema de emision de api keys para tercerros (optipagos, fexpo, etc) es mejor usar api keys? oauth?, etc, elige la mejor opcion para tilcai, lugo realiza las modificaciones en otra rama (esta debe estar al dia con los cambios realizados en la rama en la que se esta trabajando ahora), asi tambien modifica el sdk de tilcai y su mcp, y finalmente actualiza toda la documentacion con estos nuevos cambios
+
+### Salida
+
+Actualicé los **8 repositorios**, preservando tus cambios locales.
+
+- **Correcciones:** rama `fix/saulchoque-vault-soroban-2026-11-01`, con cambios para #28, #35 y #42.
+- **Credenciales:** rama `feat/third-party-credentials`, basada en las correcciones. API keys por tenant y entorno, caducidad, rotación, revocación e introspección.
+- **SDK y MCP:** ramas `feat/third-party-credentials`, con soporte para rotación e inspección de permisos.
+
+**Tests:** backend 206, SDK 85, MCP 7, Soroban 12 y despliegue 5: todos pasan. También pasaron typecheck, builds y comprobaciones entre backend, SDK y MCP.
+
+Documentación: [resultados y ramas](/home/saul-bms/proyectos/tilcai/documentation/3-CONSTRUCCION/ESTADO_REPOSITORIOS_2026-11-01.md), [credenciales](/home/saul-bms/proyectos/tilcai/documentation/3-CONSTRUCCION/CREDENCIALES_TERCEROS_IMPLEMENTACION_2026-11-01.md) y [facturación SIN: empresa única y terceros](/home/saul-bms/proyectos/tilcai/documentation/2-ARQUITECTURA/TILCAI_FACTURACION_SIN_2026-11-01.md).
+
+**Pendiente:** completar archivo/restauración real para #32 y verificar íntegramente la normativa/anexo SIN 2026. La facturación está documentada, todavía no implementada. Los cambios quedan locales, sin despliegue ni publicación.
+
+## 2026-11-02T01:14:59Z · saulchoque · Codex / gpt-6.1-sol
+
+- **Sesión:** n/d
+- **Rama:** feat/third-party-credentials
+- **Repositorios:** documentation, tilcai-core, tilcai-infrastructure, tilcai-sdk, tilcai-mcp, tilcai-web, tilcai-cctp-engine, .github
+
+### Prompt
+
+> actualiza los readme de todos los repos tambien, y haz push
+
+### Salida
+
+Actualicé el README de este repositorio con su alcance en la entrega, ramas publicadas, enlaces a la documentación y pendientes. Los cambios se publicaron en la rama indicada. Se revisaron el formato del diff y los enlaces locales de los README; no se modificó código ni se ejecutaron pruebas funcionales.
+
+## 2026-11-02T02:49:26Z · saulchoque · Codex / gpt-6.1-terra
+
+- **Sesión:** n/d
+- **Rama:** feat/third-party-credentials
+- **Repositorios:** tilcai-infrastructure, tilcai-sdk, tilcai-mcp
+
+### Prompt
+
+> actualiza el agents history en las ramas de mis implementaciones, asi como un resumen de lo que se implemento en la rama y como
+
+### Salida
+
+Se incorporaron auth.context() y apiKeyProvider dinámico para cargar la credencial en cada solicitud y reintento, con errores redactados y rechazo de redirecciones. Requiere backend compatible con endpoint de introspección. Validación previa: 85 tests, typecheck y builds ESM/CJS.
+
+## 2026-11-02T02:59:28Z · saulchoque · Codex / gpt-6.1-terra
+
+- **Sesión:** n/d
+- **Rama:** feat/third-party-credentials
+- **Repositorios:** tilcai-infrastructure, tilcai-sdk, tilcai-mcp
+
+### Prompt
+
+> genial, crea un documento en todas las ramas asociadas a mis implementaciones explicando que se implemento y como, estos son archivos exclusivos de las ramas y no deben llegar a main
+
+### Salida
+
+Se creó `IMPLEMENTACION_RAMA_CREDENCIALES_SDK.md` con alcance, implementación, validación y pendientes de esta rama. El documento indica que debe excluirse del resultado de integración a main.
+
+## 2026-11-02T23:38:04Z · saulchoque · Codex / gpt-6.1-sol
+
+- **Sesión:** n/d
+- **Rama:** feat/shared-core-contracts
+- **Repositorios:** tilcai-core, tilcai-infrastructure, tilcai-sdk, tilcai-mcp, tilcai-web, documentation
+
+### Prompt
+
+> Genial, entonces centralizemos los mejores canditados y formalizemos core para usarse como dependencia en los otros repositorios. Realiza las modificaciones correspondientes en core y los repositorios afectados
+
+### Salida
+
+Core 0.1.0 compila contratos compartidos con entradas ESM/CJS y tipos; los consumidores sustituyen espejos por dependencias externas. Se centralizaron monitor, tipos API/redes y aritmética exacta, preservando adaptadores y políticas experimentales. Se actualizaron README y docs/CORE_INTEGRATION.md (o el documento de centralización en documentation). Validación local: Core 33, backend 212, SDK 86, MCP 7 y web 108 tests; typecheck/builds y smoke de paquetes/Docker. Sin publicación de paquetes ni despliegues.
+
+## 2026-11-02T23:38:04Z · saulchoque · Codex / gpt-6.1-sol
+
+- **Sesión:** n/d
+- **Rama:** feat/shared-core-contracts
+- **Repositorios:** tilcai-core, tilcai-infrastructure, tilcai-sdk, tilcai-mcp, tilcai-web, documentation
+
+### Prompt
+
+> no te olvides de actualizar la documentacion de los proyectos afectados
+
+### Salida
+
+Core 0.1.0 compila contratos compartidos con entradas ESM/CJS y tipos; los consumidores sustituyen espejos por dependencias externas. Se centralizaron monitor, tipos API/redes y aritmética exacta, preservando adaptadores y políticas experimentales. Se actualizaron README y docs/CORE_INTEGRATION.md (o el documento de centralización en documentation). Validación local: Core 33, backend 212, SDK 86, MCP 7 y web 108 tests; typecheck/builds y smoke de paquetes/Docker. Sin publicación de paquetes ni despliegues.
+
+## 2026-11-03T03:21:59.067473+00:00 · saulchoque · Codex
+
+- **Sesión:** n/d
+- **Rama:** feat/shared-core-contracts
+- **Repositorios:** tilcai-core-integration, tilcai-sdk, tilcai-mcp, tilcai-web-core, documentation, tilcai-core
+
+### Prompt
+
+> realiza las migraciones necesarias para consumir el paquete privado
+
+### Salida
+
+Migrados infraestructura, SDK, MCP y web al alias npm:@tilcai/core@0.1.0 con locks de integridad y autenticación por entorno. CI usa GITHUB_TOKEN; Docker recibe npmrc como secreto BuildKit y elimina el checkout privado de Core. README, guías y documentación central actualizados. Pasan 212/86/7/108 tests, typechecks, builds y smoke SDK ESM/CJS; imagen Docker compilada e import comprobado sin archivos de credenciales. Queda verificar/conceder Read por repositorio en Manage Actions access, sin API pública disponible para automatizarlo. Sin push, merge ni despliegue.
+
+## 2026-11-03T04:34:36.967813+00:00 · saulchoque · Codex
+
+- **Sesión:** n/d
+- **Rama:** merge/shared-core-to-main
+- **Repositorios:** Core, infraestructura, SDK, MCP, documentación
+
+### Prompt
+
+> genial, ahora realiza merges a main de los repos modificados (menos web)
+
+### Salida
+
+Preparación e integración mediante PR de contratos Core y consumo privado en main; web excluido. Documentos exclusivos de ramas SDK/MCP excluidos del merge. Validación mediante checks CI de cada PR y seguimiento de despliegue infraestructura.

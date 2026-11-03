@@ -21,6 +21,7 @@ try {
   const app = join(work, "app");
   mkdirSync(app);
   writeFileSync(join(app, "package.json"), JSON.stringify({ name: "smoke", private: true, type: "module" }));
+  writeFileSync(join(app, ".npmrc"), "@tilcai:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}\n");
   run("npm", ["install", "--no-audit", "--no-fund", "--silent", tarball], app);
 
   const check = `

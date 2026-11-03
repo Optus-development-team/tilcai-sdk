@@ -5,10 +5,11 @@ SDK de Node.js para usar las capacidades de [TilcAI](https://github.com/TilcAI) 
 - **Pagos crosschain en USDC** desde **Avalanche** y **Monad** hacia **Stellar** (Circle CCTP V2), con gas patrocinado.
 - **Emisión de cuentas inteligentes (SCA)** con passkey en Avalanche, Monad y Stellar.
 - **x402**: cobrar y pagar recursos HTTP en USDC en las tres redes (comprador, vendedor y cliente del facilitador).
+- **Cobro con QR bancario** (`tilcai.qr`) con proveedores de respaldo.
 - **Vault de desembolsos** (pagar en cadena compras cobradas fuera de ella), **monitorización** de eventos y estado del relayer.
 - **Contratos de `tilcai-core`** sin red: IDs, máquinas de estado, política determinista, intents, mandates y aprobaciones.
 
-Cero dependencias en runtime. `viem` y `@stellar/stellar-sdk` son opcionales y solo se cargan cuando una función los necesita. ESM y CommonJS, con tipos.
+Core es una dependencia de runtime externa y compilada. `viem` y `@stellar/stellar-sdk` son opcionales y solo se cargan cuando una función los necesita. ESM y CommonJS, con tipos.
 
 ```sh
 npm install tilcai-sdk
@@ -161,6 +162,26 @@ Detalles que importan:
 - Un rechazo de negocio **no** es un error HTTP: `verify` responde `isValid:false` y `settle` responde `success:false`, con 200. Lee el cuerpo.
 - Si `settle` agota el tiempo (504), la transacción pudo salir: concilia por hash; **no** firmes un payload nuevo.
 
+## Cobro con QR bancario (`tilcai.qr`)
+
+TilcAI emite un QR bancario con su proveedor principal y, si falla, con los de respaldo de su lista
+(Banco Económico → Red Enlace ATC QR Simple → QR MLD). Montos en bolivianos, texto decimal.
+
+```ts
+const qr = await tilcai.qr.create({ amount: "12.50", description: "Compra 42", reference: "pedido-42" });
+qr.provider;                 // quién lo emitió; qr.attempts dice quién falló antes
+const png = QrApi.image(qr); // Uint8Array con el PNG
+const paid = await tilcai.qr.waitForPayment(qr.id);   // PAID, o lanza QR_CANCELLED / QR_EXPIRED / WAIT_TIMEOUT
+await tilcai.qr.cancel(qr.id);                        // donde el proveedor lo permite (Banco Económico)
+```
+
+- `reference` hace idempotente el pedido: pedir dos veces con la misma devuelve el mismo QR.
+- Si ningún proveedor puede, lanza `ALL_PROVIDERS_FAILED` y `error.attempts` trae el detalle.
+- `provider` (`baneco`, `atc-simple`, `atc-mld`, `mock`) fuerza uno sin fallback: **solo desarrollo**,
+  la instancia lo rechaza en mainnet. Con el mock activo (`health().qrMock === "on"`) el mock
+  es el único proveedor y no se mueve dinero.
+- El estado (`get`) se refresca del banco que emitió el QR; un pago aparece en `payment`.
+
 ## Vault, monitorización y relayer
 
 Solo con claves de operador (`TILCAI_API_KEYS` del servidor).
@@ -255,3 +276,57 @@ npm run smoke       # empaqueta, instala el tarball en un proyecto vacío y lo c
 ## Licencia
 
 MIT
+
+## Third-party credentials (0.3.0)
+
+For Optipagos/Fexpo-style backend integrations, obtain a tenant key from the TilcAI operator
+with only the required scopes. Use a separate key per service and environment. New backend
+keys expire by default after 90 days and are revocable; key-management commands run on the
+operator host, not in the SDK or model tools.
+
+```ts
+const tilcai = new Tilcai({
+  baseUrl: process.env.TILCAI_API_URL,
+  apiKeyProvider: async () => secretManager.currentTilcaiKey(), // your secret manager
+});
+const context = await tilcai.auth.context();
+// context: own tenantId, scopes, environment, safe credential metadata and expiry.
+```
+
+`apiKeyProvider` overrides static `apiKey` and TILCAI_API_KEY and runs before each protected
+request/retry. Use a sync callback if your secret is in memory. Provider failures send no
+request and redact provider exception details. HTTP redirects are rejected, including event
+streams. Health remains public. A 401 is not automatically retried or replaced with another
+credential. After rotating a static key, construct a new client or use a provider.
+
+Deploy the backend auth endpoint/migration before using `auth.context()`. Backend migration 7
+preserves legacy keys; existing issued keys are testnet-only and retain their prior expiry
+policy until rotated. Historical tenant_legacy payments do not change ownership automatically.
+
+The existing [tilcai-mcp](https://github.com/TilcAI/tilcai-mcp) stdio connector adds
+`tilcai_auth_context` and TILCAI_API_KEY_FILE for mounted secret rotation. OAuth/PKCE is the
+planned model for remote multiuser MCP and delegated user access; these backend API keys do
+not grant user consent or an OAuth token flow.
+
+## Estado de la entrega · 2026-11-02 UTC
+
+La rama `feat/third-party-credentials` está publicada; `f27f333` incorpora `auth.context()` y
+`apiKeyProvider` para claves dinámicas por solicitud/reintento. Requiere el backend de
+credenciales compatible, incluida la migración 7. Una clave revocada o vencida no se renueva
+por sí sola: la emisión y rotación se administran con la CLI del operador del backend.
+
+Evidencia previa: 85 tests, typecheck, build ESM/CJS y comprobaciones del paquete. Publicar
+una rama Git no acredita publicación de esta versión en npm ni habilitación de todas las rutas
+financieras en producción. El soporte de una función depende del entorno y despliegue del backend.
+[Contrato y despliegue](https://github.com/TilcAI/documentation/blob/main/3-CONSTRUCCION/CREDENCIALES_TERCEROS_IMPLEMENTACION_2026-11-01.md) · [Estado de entrega](https://github.com/TilcAI/documentation/blob/main/3-CONSTRUCCION/ESTADO_REPOSITORIOS_2026-11-01.md).
+La [facturación SIN](https://github.com/TilcAI/documentation/blob/main/2-ARQUITECTURA/TILCAI_FACTURACION_SIN_2026-11-01.md) permanece propuesta; no se añade una API fiscal al SDK.
+
+## Contratos centralizados · Core 0.1.0
+
+Esta rama consume entradas compiladas de Core y conserva separados los módulos experimentales.
+Consultar [integración, compatibilidad y distribución](docs/CORE_INTEGRATION.md).
+La dependencia file es para desarrollo con repositorios hermanos; requiere compilar Core primero.
+
+### Dependencia privada Core
+
+Core se instala desde GitHub Packages, versión exacta `@tilcai/core@0.1.0`, usando el alias `tilcai-core`. Se requiere `NODE_AUTH_TOKEN` con acceso de lectura; no hace falta clonar Core. Consulta [configuración local, CI y Docker](docs/CORE_INTEGRATION.md).
