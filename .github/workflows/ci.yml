@@ -3,17 +3,25 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
+  packages: read
 jobs:
   test:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     strategy:
       matrix:
         node: [20, 22]
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+          registry-url: https://npm.pkg.github.com
+          scope: "@tilcai"
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
