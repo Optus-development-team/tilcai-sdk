@@ -27,3 +27,10 @@ Typecheck, **87/87 pruebas** y build correctos. Smoke del SDK empaquetado en ESM
 correcto usando el mismo script con la instalación temporal del tarball Core verificado.
 El smoke sin esa sustitución temporal no puede instalar desde el registro en esta sesión,
 que carece de credencial read:packages; no se alteró el script ni la dependencia publicada.
+
+## Revisión y entrega
+
+[PR de retorno TilcAI #2](https://github.com/TilcAI/tilcai-sdk/pull/2).
+Las 87 pruebas también pasan con Node 20 y 22. CI upstream omite el job en PR externas
+por su guard existente; no se interpreta ese skip como una prueba aprobada.
+JHAMILCALI tiene la revisión solicitada y recibió la [notificación de entrega](https://github.com/TilcAI/tilcai-core/pull/10#issuecomment-7336819500).
