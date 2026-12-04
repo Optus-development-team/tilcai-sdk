@@ -33,3 +33,13 @@ Primera versión.
 ## 0.4.0 — integración local de Core
 
 Dependencia compilada Core 0.1.0, contratos compartidos y eliminación de espejos del SDK cuando corresponde. Distribución por registro pendiente; la publicación se bloquea mientras se usen dependencias file.
+
+## 0.5.0 — vault por tenant (SDK-01)
+
+**Cambio incompatible.** `tilcai.vault` pasa a un cliente exclusivo de vault por tenant EVM (Avalanche, Monad): identidad (`vaultId`/versión/activo/dirección), red y activo explícitos en cada llamada. Se retira el vault global/legacy y el soporte de Stellar en esta beta (futuro hito propio).
+
+- `vault.status(network)` exige una red EVM explícita (CAIP-2 o alias) y devuelve `{ vault, policy, snapshot }` en vez de los campos sueltos de antes.
+- `vault.disburse()` usa `amountAtomic`/`externalRef` (contrato `tilcai-core/vault` v0.3.0) y **exige** `idempotencyKey`: ya no genera una por defecto, para que un timeout nunca cree un segundo desembolso de la misma compra.
+- Detección de capacidad: si la instancia no reporta `health().vault === "tenant-registry"` (incluida una instancia anterior que reporta `"on"`), `tilcai.vault.*` lanza `CAPABILITY_UNAVAILABLE` en vez de servirse por un fallback legacy/global.
+- `Health.vault` cambia de `"on"|"off"` a `"tenant-registry"|"off"`; `Health.vaultStellar` se retira a favor de `Health.stellarSupported`.
+- Dependencia `tilcai-core` fijada a `0.3.0`: `tilcai-sdk/core` migra de `tilcai-core/legacy-sdk` (retirado en 0.3.0) a la raíz del paquete; `tilcai-shared-v1` pasa a `tilcai-shared-v2`; se retira `budgetResolution` (sin reemplazo en Core 0.3.0).

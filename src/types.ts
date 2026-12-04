@@ -20,9 +20,15 @@ export interface Health {
   env: "testnet" | "mainnet";
   transactionsEnabled: boolean;
   relayer: "up" | "down";
-  vault: "on" | "off";
+  /**
+   * Per-tenant vault routing capability. `"tenant-registry"` is the only value `tilcai.vault` can
+   * serve; anything else — `"off"`, or a legacy instance's `"on"` — means the instance cannot serve
+   * it and `tilcai.vault` refuses explicitly rather than falling back to a global/legacy vault.
+   */
+  vault: "tenant-registry" | "off" | (string & {});
   networks: NetworkId[];
-  vaultStellar: "on" | "off";
+  /** Stellar vaults are not offered in this beta; always `false` while that holds. */
+  stellarSupported: boolean;
   accounts: "on" | "off";
   qrMock: "on" | "off";
   /** QR collection gateway: its mode and provider order, or `"off"` when none is configured. Absent on older instances. */
@@ -158,52 +164,8 @@ export interface AccountView {
   events: Array<Record<string, unknown>>;
 }
 
-export interface VaultStatus {
-  network: NetworkId;
-  address: string;
-  asset: string;
-  owner: string;
-  operator: string;
-  relayer: string;
-  operatorIsRelayer: boolean;
-  paused: boolean;
-  balance: string;
-  pending: string;
-  maxPerDisbursement: string;
-  dailyLimit: string;
-  availableToday: string;
-  explorer: string;
-}
-
-export type DisbursementState = "REQUESTED" | "SUBMITTED" | "CONFIRMED" | "FAILED";
-
-export interface Disbursement {
-  id: string;
-  state: DisbursementState;
-  uncertain: boolean;
-  network: NetworkId;
-  vault: string;
-  to: string;
-  asset: "USDC";
-  amountAtomic: string;
-  amount: string;
-  reference: string | null;
-  submissionId: string | null;
-  txHash: string | null;
-  blockNumber: string | null;
-  attempts: number;
-  lastError: string | null;
-  failureCode: string | null;
-  nextCheckAt: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CreatedDisbursement {
-  disbursement: Disbursement;
-  links: { tx: string | null };
-  replayed: boolean;
-}
+/** Per-tenant vault contracts (identity, disbursement, reservation) — owned by tilcai-core. */
+export type { VaultIdentity, VaultDisbursement, VaultReservation } from "tilcai-core/vault";
 
 export type { MonitorSeverity, MonitorSource, MonitorEvent } from "tilcai-core/monitor";
 import type { MonitorEvent } from "tilcai-core/monitor";

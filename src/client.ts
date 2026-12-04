@@ -45,6 +45,7 @@ export class Tilcai {
   readonly monitor: MonitorApi;
   readonly relayer: RelayerApi;
   private readonly http: Http;
+  private vaultCapability: Promise<void> | undefined;
 
   constructor(options: TilcaiOptions = {}) {
     const baseUrl = (options.baseUrl ?? process.env.TILCAI_API_URL ?? "").trim().replace(/\/+$/, "");
@@ -68,7 +69,7 @@ export class Tilcai {
     this.payments = new PaymentsApi(this.http, env);
     this.auth = new AuthApi(this.http);
     this.accounts = new AccountsApi(this.http, env);
-    this.vault = new VaultApi(this.http, env);
+    this.vault = new VaultApi(this.http, env, () => this.requireVaultCapability());
     this.qr = new QrApi(this.http);
     this.monitor = new MonitorApi(this.http);
     this.relayer = new RelayerApi(this.http);
@@ -96,6 +97,28 @@ export class Tilcai {
   /** Open route: instance state, relayer and which networks, vaults and account issuance are on. */
   health(): Promise<Health> {
     return this.http.request("GET", "/health", { auth: false });
+  }
+
+  /**
+   * Throws explicitly when the instance cannot serve `tilcai.vault`: there is no legacy/global
+   * fallback. Checked once per client and cached; a failed check is not cached, so a later retry
+   * (after the instance upgrades) can succeed.
+   */
+  private async requireVaultCapability(): Promise<void> {
+    if (!this.vaultCapability) {
+      this.vaultCapability = this.health().then((h) => {
+        if (h.vault !== "tenant-registry") {
+          throw new TilcaiError({
+            status: 0,
+            code: "CAPABILITY_UNAVAILABLE",
+            message: `${this.baseUrl} does not support per-tenant vaults (health().vault is ${JSON.stringify(h.vault)}, expected "tenant-registry"); tilcai-sdk's vault client cannot fall back to a legacy/global vault`,
+            recovery: "CONTACT_OPERATOR",
+          });
+        }
+      });
+      this.vaultCapability.catch(() => { this.vaultCapability = undefined; });
+    }
+    return this.vaultCapability;
   }
 
   /** Throws `ENVIRONMENT_MISMATCH` when the instance serves another environment than this client expects. */

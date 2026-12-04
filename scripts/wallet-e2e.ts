@@ -130,21 +130,19 @@ let expected: Snapshot = { ...before };
 
 // ── 1. vault payouts to your accounts (receiving) ──────────────────────────────────────────────
 if (only.has("vault")) {
+  // EVM tenant vaults only: Stellar is not offered in this beta.
   for (const [network, to] of [
     ["avalanche", wallet.address],
     ["monad", wallet.address],
-    ["stellar", stellarAddress],
   ] as const) {
     await step(`vault ${network}: disburse ${AMOUNT} USDC → ${to.slice(0, 8)}…`, async () => {
-      const reference = `sdk-e2e-${Date.now()}-${network}`;
-      const created = await tilcai.vault.disburse({ network, to, amount: AMOUNT, reference, idempotencyKey: reference });
+      const externalRef = `sdk-e2e-${Date.now()}-${network}`;
+      const created = await tilcai.vault.disburse({ network, to, amountAtomic: atomic6.toString(), externalRef, idempotencyKey: externalRef });
       const done = await tilcai.vault.waitForConfirmation(created.disbursement.id, { timeoutMs: 5 * 60_000 });
-      return { id: done.id, tx: done.txHash };
+      return { id: done.id, tx: done.evidence?.transactionId };
     });
-    // Each payout is checked against the chain, not against the API's own answer.
     if (network === "avalanche") expected.fuji += atomic6;
     if (network === "monad") expected.monad += atomic6;
-    if (network === "stellar") expected.stellarUsdc += atomic7;
   }
   const now = await snapshot();
   await step("vault: balances moved by exactly the payouts", async () => {

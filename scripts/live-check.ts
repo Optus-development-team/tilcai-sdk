@@ -75,7 +75,7 @@ const health = await check(
     must(h.ok, "instance reports ok=false");
     return h;
   },
-  (h) => ({ env: h.env, relayer: h.relayer, networks: h.networks, accounts: h.accounts, vault: h.vault, vaultStellar: h.vaultStellar }),
+  (h) => ({ env: h.env, relayer: h.relayer, networks: h.networks, accounts: h.accounts, vault: h.vault, stellarSupported: h.stellarSupported }),
 );
 const routes = await check("routes", () => tilcai.routes(), (r) => r.map((x) => `${x.source.network}→${x.destination.network} gasless=${x.gasless} account=${x.account} vault=${x.vault}`));
 
@@ -85,11 +85,7 @@ const sources: Array<{ alias: "avalanche" | "monad"; net: EvmNetworkInfo }> = [
 ];
 
 // ── recipient ────────────────────────────────────────────────────────────────────────────────────
-let payTo = process.env.E2E_PAY_TO ?? "";
-if (!payTo) {
-  const v = await tilcai.vault.status("stellar").catch(() => undefined);
-  payTo = v?.owner ?? "";
-}
+const payTo = process.env.E2E_PAY_TO ?? "";
 if (!isStellarAccount(payTo)) {
   record("FAIL", "recipient", `set E2E_PAY_TO to a Stellar G… account (got ${JSON.stringify(payTo)})`);
   process.exit(1);
@@ -169,10 +165,9 @@ for (const { alias, net } of sources) {
   }
 }
 
-// ── Stellar: vault, accounts ─────────────────────────────────────────────────────────────────────
-await check("stellar: vault status", () => tilcai.vault.status("stellar"), (v) => ({ address: v.address, balance: v.balance, paused: v.paused, availableToday: v.availableToday }));
+// ── EVM tenant vaults, accounts ──────────────────────────────────────────────────────────────────
 for (const { alias } of sources) {
-  await check(`${alias}: vault status`, () => tilcai.vault.status(alias), (v) => ({ address: v.address, balance: v.balance, paused: v.paused }));
+  await check(`${alias}: vault status`, () => tilcai.vault.status(alias), (v) => ({ vaultId: v.vault.vaultId, address: v.vault.address, snapshot: v.snapshot }));
 }
 
 const accountsReadable = await check("accounts: list (needs accounts:read)", () => tilcai.accounts.list({ limit: 1 }), (a) => `${a.length} account(s)`);

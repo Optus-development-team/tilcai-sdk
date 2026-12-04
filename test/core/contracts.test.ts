@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  SHARED_SCHEMA, isSharedSchema, ID_PREFIXES, parseId, canTransition, budgetResolution,
+  SHARED_SCHEMA, isSharedSchema, ID_PREFIXES, parseId, canTransition,
   createContractError, ERROR_CATALOG, PAYMENT_STATES,
   type IdKind, type EntityId, type OrderId, type PrincipalId,
   type PaymentState, type ReceiptReference, type OperationState, type ErrorCode,
@@ -10,7 +10,7 @@ import { evaluateIntent, type Decision } from "../../src/core/policy.js";
 
 test("consumers reject missing and unsupported shared schema versions", () => {
   assert.equal(isSharedSchema(SHARED_SCHEMA), true);
-  for (const schema of [undefined, null, 1, {}, "tilcai-shared-v2", "tilcai-shared-v1 "]) {
+  for (const schema of [undefined, null, 1, {}, "tilcai-shared-v1", "tilcai-shared-v2 "]) {
     assert.equal(isSharedSchema(schema), false);
   }
 });
@@ -40,37 +40,21 @@ test("commerce cannot skip preparation or infer delivery from a quote", () => {
   assert.equal(canTransition("commerce", "DELIVERED", "DRAFT"), false);
 });
 
-test("an uncertain attempt reconciles without resubmitting payment", () => {
-  assert.equal(canTransition("payment", "PREPARED", "SENT"), true);
-  assert.equal(canTransition("payment", "SENT", "UNCERTAIN"), true);
-  assert.equal(canTransition("payment", "UNCERTAIN", "PREPARED"), false);
-  assert.equal(canTransition("payment", "UNCERTAIN", "SENT"), false);
-  assert.equal(canTransition("payment", "UNCERTAIN", "SETTLED"), true);
-  assert.equal(canTransition("payment", "UNCERTAIN", "FAILED"), true);
+test("a pending payment settles or fails, never resubmits once terminal", () => {
+  assert.equal(canTransition("payment", "PENDING", "SETTLED"), true);
+  assert.equal(canTransition("payment", "PENDING", "FAILED"), true);
   for (const terminal of ["SETTLED", "FAILED"] as const) {
     for (const next of PAYMENT_STATES) assert.equal(canTransition("payment", terminal, next), false);
   }
 });
 
 test("invalid external state values fail closed", () => {
-  assert.equal(canTransition("payment", "toString" as PaymentState, "SENT"), false);
-  assert.equal(canTransition("payment", "__proto__" as PaymentState, "SENT"), false);
-  assert.equal(canTransition("payment", "SENT", "unknown" as PaymentState), false);
+  assert.equal(canTransition("payment", "toString" as PaymentState, "PENDING"), false);
+  assert.equal(canTransition("payment", "__proto__" as PaymentState, "PENDING"), false);
+  assert.equal(canTransition("payment", "PENDING", "unknown" as PaymentState), false);
 });
 
-test("budget stays held for pending or uncertain payment and authority in flight", () => {
-  for (const payment of ["PREPARED", "SENT", "UNCERTAIN"] as const) {
-    assert.equal(budgetResolution(payment, false), "KEEP_HELD");
-    assert.equal(budgetResolution(payment, true), "KEEP_HELD");
-  }
-  for (const payment of ["NOT_ATTEMPTED", "FAILED"] as const) {
-    assert.equal(budgetResolution(payment, true), "KEEP_HELD");
-    assert.equal(budgetResolution(payment, false), "RELEASE");
-  }
-  assert.equal(budgetResolution("SETTLED", false), "CONSUME");
-  assert.equal(budgetResolution("SETTLED", true), "CONSUME");
-  assert.equal(budgetResolution("unknown" as PaymentState, false), "KEEP_HELD");
-  assert.equal(budgetResolution("FAILED", undefined as unknown as boolean), "KEEP_HELD");
+test("budget transitions never recommend a direct consumed↔released move", () => {
   assert.equal(canTransition("budget", "CONSUMED", "RELEASED"), false);
   assert.equal(canTransition("budget", "RELEASED", "HELD"), false);
 });
@@ -133,8 +117,8 @@ function typeAssertions(principal: PrincipalId, order: OrderId) {
   const missingAttempt: ReceiptReference = { schema: SHARED_SCHEMA, kind: "payment", id: parseId("paymentReceipt", "payment_receipt_a"), orderId: order };
   // @ts-expect-error Machine states cannot be exchanged.
   canTransition("payment", "HELD", "SENT");
-  // @ts-expect-error Unknown shared schema versions cannot be represented as v1.
-  const wrongVersion: OperationState = { schema: "tilcai-shared-v2", orderId: order, commerce: "DRAFT", payment: "NOT_ATTEMPTED", budget: "NOT_RESERVED", fulfillment: "PENDING" };
+  // @ts-expect-error Unknown shared schema versions cannot be represented as v2.
+  const wrongVersion: OperationState = { schema: "tilcai-shared-v1", orderId: order, commerce: "DRAFT", payment: null, budget: "NOT_RESERVED", fulfillment: "PENDING" };
   const inferred: EntityId<"order"> = parseId("order", "order_a");
   return [wrongOrder, rawOrder, wrongReceipt, missingAttempt, wrongVersion, inferred];
 }

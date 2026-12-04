@@ -201,6 +201,6 @@ test("scopes: an operator key cannot issue accounts; a tenant key cannot read th
   const owner = passkeyOwner({ publicKey: generateKeyPairSync("ec", { namedCurve: "P-256" }).publicKey.export({ format: "der", type: "spki" }), credentialId: "c", rpId: "r.example" });
   await assert.rejects(tilcai.accounts.create({ network: "avalanche", externalRef: "u1", owner }), (e: TilcaiError) => e.status === 403 && e.code === "FORBIDDEN");
   const tenant = client({ apiKey: TENANT_KEY });
-  await assert.rejects(tenant.vault.status(), (e: TilcaiError) => e.status === 403);
+  await assert.rejects(tenant.vault.status("avalanche"), (e: TilcaiError) => e.status === 403);
   assert.ok((await tenant.routes()).length > 0);
 });
