@@ -1,1 +1,1 @@
-export * from "tilcai-core/legacy-sdk";
+export * from "tilcai-core";

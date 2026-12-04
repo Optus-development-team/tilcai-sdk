@@ -49,24 +49,49 @@ test("SCA: Stellar accounts also take an Ed25519 owner; EVM accounts do not (che
   assert.equal(mock.requests.length, before);
 });
 
-test("vault: status per network, disburse with idempotency, wait for CONFIRMED", async () => {
-  for (const [alias, id] of [["avalanche", "eip155:43113"], ["monad", "eip155:10143"], ["stellar", "stellar:testnet"]] as const) {
-    assert.equal((await operator.vault.status(alias)).network, id);
+test("vault: status per EVM network, disburse with idempotency, wait for SETTLED", async () => {
+  for (const [alias, vaultId] of [["avalanche", "vault_fuji_consumer"], ["monad", "vault_monad_consumer"]] as const) {
+    assert.equal((await operator.vault.status(alias)).vault.vaultId, vaultId);
   }
+  // This beta serves EVM tenant vaults only: Stellar is rejected locally, before any request.
+  await assert.rejects(operator.vault.status("stellar"), (e: TilcaiError) => e.code === "UNKNOWN_NETWORK");
+
   const to = "0x" + "cd".repeat(20);
-  const d = await operator.vault.disburse({ network: "monad", to, amount: "1.5", reference: "purchase-9", idempotencyKey: "dis-1" });
+  const d = await operator.vault.disburse({ network: "monad", to, amountAtomic: "1500000", externalRef: "purchase-9", idempotencyKey: "dis-1" });
   assert.equal(d.replayed, false);
-  assert.equal(d.disbursement.state, "REQUESTED");
-  assert.equal((await operator.vault.disburse({ network: "monad", to, amount: "1.5", reference: "purchase-9", idempotencyKey: "dis-1" })).replayed, true);
+  assert.equal(d.disbursement.status, "PENDING");
+  assert.equal((await operator.vault.disburse({ network: "monad", to, amountAtomic: "1500000", externalRef: "purchase-9", idempotencyKey: "dis-1" })).replayed, true);
   const done = await operator.vault.waitForConfirmation(d.disbursement.id, { intervalMs: 1 });
-  assert.equal(done.state, "CONFIRMED");
-  assert.ok(done.txHash);
+  assert.equal(done.status, "SETTLED");
+  assert.ok(done.evidence?.transactionId);
+
+  // disburse() requires a caller-supplied idempotency key: it never mints one on its own.
+  await assert.rejects(
+    operator.vault.disburse({ network: "monad", to, amountAtomic: "1500000", externalRef: "purchase-10", idempotencyKey: "" }),
+    (e: TilcaiError) => e.code === "INVALID_INPUT",
+  );
   // An address of the wrong family is caught locally.
-  await assert.rejects(operator.vault.disburse({ network: "stellar", to, amount: "1" }), (e: TilcaiError) => e.code === "INVALID_INPUT");
-  await assert.rejects(operator.vault.disburse({ network: "monad", to: Keypair.random().publicKey(), amount: "1" }), (e: TilcaiError) => e.code === "INVALID_INPUT");
+  await assert.rejects(
+    operator.vault.disburse({ network: "monad", to: Keypair.random().publicKey(), amountAtomic: "1000000", externalRef: "purchase-11", idempotencyKey: "dis-2" }),
+    (e: TilcaiError) => e.code === "INVALID_INPUT",
+  );
+
   const stuck = mock.disbursements.get(d.disbursement.id)!;
-  stuck.state = "FAILED";
+  stuck.status = "FAILED";
+  stuck.failureCode = "SUBMISSION_REJECTED";
   await assert.rejects(operator.vault.waitForConfirmation(d.disbursement.id, { intervalMs: 1 }), (e: PaymentError) => e instanceof PaymentError && !e.uncertain);
+});
+
+test("vault: a legacy instance without per-tenant vault routing is refused explicitly, never served through a fallback", async () => {
+  const legacy = new MockTilcai({ legacyHealth: true });
+  await legacy.listen();
+  try {
+    const client = new Tilcai({ baseUrl: legacy.url, apiKey: OPERATOR_KEY, retries: 0 });
+    await assert.rejects(client.vault.status("avalanche"), (e: TilcaiError) => e.code === "CAPABILITY_UNAVAILABLE");
+    assert.equal(legacy.requests.some((r) => r.path.startsWith("/v1/vault")), false);
+  } finally {
+    await legacy.close();
+  }
 });
 
 test("monitor: events page by position and prefix; the stream delivers new events and resumes", async () => {

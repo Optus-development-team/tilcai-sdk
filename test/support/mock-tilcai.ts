@@ -36,6 +36,8 @@ export interface MockOptions {
   freezeAt?: string;
   /** Fail the next N requests with this status before behaving. */
   failNext?: { count: number; status: number };
+  /** Report a pre-tenant-vault instance (`health().vault === "on"`): the SDK must refuse to serve `vault.*`. */
+  legacyHealth?: boolean;
 }
 
 interface StoredPayment {
@@ -117,7 +119,9 @@ export class MockTilcai {
     }
 
     if (path === "/health") {
-      return send(200, { ok: true, env: "testnet", transactionsEnabled: true, relayer: "up", vault: "on", networks: ["eip155:43113", "eip155:10143", "stellar:testnet"], vaultStellar: "on", accounts: "on", qrMock: "off", monitor: "local" });
+      return send(200, this.opts.legacyHealth
+        ? { ok: true, env: "testnet", transactionsEnabled: true, relayer: "up", vault: "on", networks: ["eip155:43113", "eip155:10143", "stellar:testnet"], vaultStellar: "on", accounts: "on", qrMock: "off", monitor: "local" }
+        : { ok: true, env: "testnet", transactionsEnabled: true, relayer: "up", vault: "tenant-registry", networks: ["eip155:43113", "eip155:10143", "stellar:testnet"], stellarSupported: false, accounts: "on", qrMock: "off", monitor: "local" });
     }
 
     const bearer = /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1];
@@ -327,35 +331,54 @@ export class MockTilcai {
       return send(200, { accounts: list });
     }
 
-    // ── vault ─────────────────────────────────────────────────────────────────
+    // ── vault (per-tenant EVM vaults; Stellar is not offered in this beta) ────
+    const VAULT_IDENTITY: Record<string, any> = {
+      "eip155:43113": { vaultId: "vault_fuji_consumer", version: 1, environment: "testnet", asset: { family: "evm", network: "eip155:43113", contract: USDC["eip155:43113"]!.address, decimals: 6 }, address: hex(20, 2) },
+      "eip155:10143": { vaultId: "vault_monad_consumer", version: 1, environment: "testnet", asset: { family: "evm", network: "eip155:10143", contract: USDC["eip155:10143"]!.address, decimals: 6 }, address: hex(20, 3) },
+    };
     if (method === "GET" && path === "/v1/vault") {
       const network = url.searchParams.get("network") ?? "eip155:43113";
-      if (!["eip155:43113", "eip155:10143", "stellar:testnet"].includes(network)) return err(400, "INVALID_INPUT", "Invalid request data.", "FIX_REQUEST");
-      return send(200, { vault: { network, address: network.startsWith("stellar:") ? `C${"B".repeat(55)}` : hex(20, 2), asset: network.startsWith("stellar:") ? STELLAR_USDC_SAC : USDC[network]!.address, owner: "owner", operator: "operator", relayer: "relayer", operatorIsRelayer: true, paused: false, balance: "10", pending: "0", maxPerDisbursement: "100", dailyLimit: "1000", availableToday: "1000", explorer: "https://explorer.test/vault" } });
+      const vault = VAULT_IDENTITY[network];
+      if (!vault) return err(400, "NETWORK_OR_ASSET", "Network or asset is outside policy.", "REVIEW_POLICY", "only registered EVM tenant vaults are supported");
+      return send(200, { vault, policy: { maxPerDisbursementAtomic: "100000000", dailyLimitAtomic: "1000000000" }, snapshot: { balanceAtomic: "500000000", pausedOnChain: false } });
     }
     if (method === "POST" && path === "/v1/vault/disbursements") {
       const key = req.headers["idempotency-key"];
-      if (typeof key !== "string") return err(400, "INVALID_INPUT", "Invalid request data.", "FIX_REQUEST", "Idempotency-Key header required");
+      if (typeof key !== "string" || key !== body?.idempotencyKey) return err(400, "INVALID_INPUT", "Invalid request data.", "FIX_REQUEST", "Idempotency-Key header must match the body");
+      if (body?.asset?.family !== "evm") return err(400, "NETWORK_OR_ASSET", "Network or asset is outside policy.", "REVIEW_POLICY", "Stellar is not supported in the beta");
       const prior = this.idem.get(`dis:${key}`);
       if (prior) return send(200, prior.body);
-      const id = this.id("disb");
+      const seq = this.id("disb").split("_").at(-1);
+      const vaultDisbursementId = `vault_disbursement_${seq}`;
       const now = new Date().toISOString();
-      const d = { id, state: "REQUESTED", uncertain: false, network: body.network ?? "eip155:43113", vault: hex(20, 2), to: body.to, asset: "USDC", amountAtomic: String(Math.round(Number(body.amount) * 1e6)), amount: body.amount, reference: body.reference ?? null, submissionId: null, txHash: null, blockNumber: null, attempts: 0, lastError: null, failureCode: null, nextCheckAt: now, createdAt: now, updatedAt: now };
-      this.disbursements.set(id, d);
-      const out = { disbursement: d, links: { tx: null } };
+      const d = {
+        schema: body.schema, id: vaultDisbursementId, tenantId: "tenant_fixture",
+        vault: VAULT_IDENTITY[body.asset.network], to: body.to, amountAtomic: body.amountAtomic,
+        externalRef: body.externalRef, idempotencyKey: key, status: "PENDING",
+        reservation: { id: `vault_reservation_${seq}`, amountAtomic: body.amountAtomic, state: "HELD", release: null },
+        attempts: [], evidence: null, failureCode: null, createdAt: now, updatedAt: now, revision: 1,
+        _polls: 0,
+      };
+      this.disbursements.set(d.id, d);
+      const out = { disbursement: d };
       this.idem.set(`dis:${key}`, { status: 201, body: out });
       return send(201, out);
     }
-    const disMatch = /^\/v1\/vault\/disbursements\/([^/]+)(?:\/(reconcile))?$/.exec(path);
+    const disMatch = /^\/v1\/vault\/disbursements\/([^/]+)(?:\/(inspect|reconcile))?$/.exec(path);
     if (disMatch) {
       const d = this.disbursements.get(decodeURIComponent(disMatch[1]!));
       if (!d) return send(404, NOT_FOUND);
-      if (d.state === "REQUESTED") d.state = "SUBMITTED";
-      else if (d.state === "SUBMITTED") {
-        d.state = "CONFIRMED";
-        d.txHash = hex(32, 8);
+      const action = disMatch[2];
+      let submissionPerformed = false;
+      if (d.status === "PENDING" && (action === "reconcile" || (!action && ++d._polls >= 2))) {
+        d.status = "SETTLED";
+        d.reservation.state = "CONSUMED";
+        d.evidence = { terms: { paymentId: d.id, tenantId: d.tenantId, environment: d.vault.environment, asset: d.vault.asset, from: d.vault.address, to: d.to, amountAtomic: d.amountAtomic }, transactionId: hex(32, 8), position: "1", eventIndex: 0, finalized: true, observedAt: new Date().toISOString() };
+        d.updatedAt = new Date().toISOString();
+        d.revision++;
+        submissionPerformed = action === "reconcile";
       }
-      return send(200, { disbursement: d, links: { tx: d.txHash }, events: [] });
+      return send(200, { disbursement: d, checkedAt: new Date().toISOString(), submissionPerformed });
     }
 
     // ── monitor / relayer ─────────────────────────────────────────────────────

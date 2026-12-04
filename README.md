@@ -184,11 +184,14 @@ await tilcai.qr.cancel(qr.id);                        // donde el proveedor lo p
 
 ## Vault, monitorización y relayer
 
-Solo con claves de operador (`TILCAI_API_KEYS` del servidor).
+Vault por tenant, solo EVM (Avalanche, Monad): identidad, red y activo explícitos, sin vault global ni Stellar en esta beta — ese soporte requiere un futuro hito de vaults por tenant. Claves de operador o de tenant con `vault:read`/`vault:disburse` (`TILCAI_API_KEYS` del servidor, o una clave de tercero con esos scopes).
 
 ```ts
-await tilcai.vault.status("stellar");                                   // saldo, topes, pausa, dueño, operador
-const { disbursement } = await tilcai.vault.disburse({ network: "monad", to: "0x…", amount: "5", reference: "compra-42" });
+const { vault, snapshot } = await tilcai.vault.status("monad");          // identidad (vaultId, versión, activo, dirección) y snapshot on-chain
+const { disbursement } = await tilcai.vault.disburse({
+  network: "monad", to: "0x…", amountAtomic: "5000000", externalRef: "compra-42",
+  idempotencyKey: "compra-42",   // generada y persistida por quien llama antes del primer intento; nunca se genera otra tras un timeout
+});
 await tilcai.vault.waitForConfirmation(disbursement.id);
 
 await tilcai.monitor.events({ type: "vault.", after: 5500 });
@@ -196,6 +199,8 @@ for await (const e of tilcai.monitor.stream({ signal })) console.log(e.summary);
 await tilcai.monitor.resources();                                       // proceso, base, colas, relayer, vault, alertas
 await tilcai.relayer.status();                                          // x402 /supported y el relayer Stellar
 ```
+
+`tilcai.vault` exige `health().vault === "tenant-registry"`; una instancia sin esa capacidad (incluida una anterior que reporta `"on"`) lanza `CAPABILITY_UNAVAILABLE` en vez de servirse por un vault global/legacy. `disburse` exige `idempotencyKey`: no genera una por defecto, para que nunca se cree un segundo desembolso tras un timeout.
 
 ## Llamadas a contratos por el relayer (`EvmRelayer`)
 
@@ -212,21 +217,21 @@ const { hash } = await relayer.sendAndWait({ to: escrow, data: encodeFunctionDat
 
 ## Núcleo offline (`tilcai-sdk/core`)
 
-Funciones puras reflejadas de `tilcai-core` (`tilcai-shared-v1`), sin red:
+Funciones puras reflejadas de `tilcai-core` (`tilcai-shared-v2`), sin red:
 
 ```ts
-import { evaluateIntent, parseIntent, intentCommitment, canTransition, budgetResolution } from "tilcai-sdk/core";
+import { evaluateIntent, parseIntent, intentCommitment, canTransition } from "tilcai-sdk/core";
 ```
 
 `ALLOW` y una aprobación que coincide son **elegibilidad**, nunca autoridad para mover fondos. Estos contratos están, en `tilcai-core`, como propuesta pendiente de revisión del equipo.
 
 ## Errores
 
-Todo fallo es un `TilcaiError` con `status` (0 si no llegó a salir una petición), `code`, `message`, `recovery` y `detail`. Las respuestas de la API conservan su envelope `tilcai-shared-v1`: `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `QUOTE_EXPIRED`, `IDEMPOTENCY_CONFLICT`, `DUPLICATE`, `BUDGET`, `PAYMENT_LIMIT`… `PaymentError` (con `uncertain`) y `X402Error` (con `reason`) lo extienden. `e.retryable` indica si repetir la misma petición tiene sentido; el cliente ya reintenta GET y POST con `Idempotency-Key` ante errores de red, 429 y 502–504 (`retries`, 2 por defecto).
+Todo fallo es un `TilcaiError` con `status` (0 si no llegó a salir una petición), `code`, `message`, `recovery` y `detail`. Las respuestas de la API conservan su envelope `tilcai-shared-v2`: `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `QUOTE_EXPIRED`, `IDEMPOTENCY_CONFLICT`, `DUPLICATE`, `BUDGET`, `PAYMENT_LIMIT`… `PaymentError` (con `uncertain`) y `X402Error` (con `reason`) lo extienden. `e.retryable` indica si repetir la misma petición tiene sentido; el cliente ya reintenta GET y POST con `Idempotency-Key` ante errores de red, 429 y 502–504 (`retries`, 2 por defecto).
 
 ## Verificación
 
-Estado a **2026-10-13**, en testnet, con fondos reales (importes de 0.01 USDC). Todo lo marcado se comprobó contra la cadena (saldos, recibos y transferencias), no solo contra la respuesta de la API.
+Estado a **2026-10-13**, en testnet, con fondos reales (importes de 0.01 USDC). Todo lo marcado se comprobó contra la cadena (saldos, recibos y transferencias), no solo contra la respuesta de la API. La fila de vault queda histórica: la beta de vault por tenant (2026-12) solo sirve Avalanche y Monad; Stellar no se ofrece hasta su propio hito de vaults por tenant.
 
 | Capacidad | Avalanche Fuji | Monad Testnet | Stellar Testnet |
 | --- | --- | --- | --- |

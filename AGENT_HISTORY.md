@@ -1,5 +1,23 @@
 # Historial de agentes
 
+## 2026-12-04T07:29:13Z · fab.oliver.e@gmail.com · Claude Code (Sonnet 5)
+
+- **Sesión:** n/d
+- **Rama:** feat/sdk-01-tenant-vault-client
+- **Repositorios:** tilcai-sdk (este repositorio). Se leyeron tilcai-core y tilcai-infrastructure (checkouts locales en `proyectos/tilcai`) para extraer los contratos reales de Core 0.3.0 y el backend candidato de INF-00/INF-02/INF-03; no se modificaron.
+
+### Prompt
+
+> comienza a implementar la issue https://github.com/Optus-development-team/tilcai-sdk/issues/1
+
+### Salida
+
+SDK-01: `tilcai.vault` reescrito como cliente exclusivo de vault por tenant EVM (Avalanche, Monad), tipado contra `tilcai-core/vault` 0.3.0 (identidad `vaultId`/versión/activo/dirección, `VaultDisburseInput`/`VaultDisbursement` v2). Se retiró el vault global/legacy y el soporte Stellar (futuro hito propio, por decisión de producto registrada en la issue). `disburse()` exige `idempotencyKey` provista por quien llama (sin generación automática) y detecta la capacidad del backend vía `health().vault === "tenant-registry"`, fallando explícito (`CAPABILITY_UNAVAILABLE`) en una instancia sin esa capacidad, sin fallback legacy.
+
+Al fijar `tilcai-core` en `0.3.0` (publicado, según la issue) se descubrió que el bump rompe superficie no relacionada con vault: se retiró el subpath `tilcai-core/legacy-sdk` (migrado `tilcai-sdk/core` a la raíz del paquete), `SHARED_SCHEMA` pasó de `tilcai-shared-v1` a `tilcai-shared-v2`, y se eliminó `budgetResolution` sin reemplazo. Se confirmó con el usuario (fab.oliver.e@gmail.com) corregir todo en este mismo cambio en vez de dejarlo roto o detenerse a mitad. Pendiente de aviso al equipo (SaulChoque/JHAMILCALI): la ausencia de `budgetResolution` en Core 0.3.0 no está documentada en ningún CHANGELOG de Core que se haya revisado aquí.
+
+Validación local: 88/88 tests (`npm test`), `npm run typecheck` y `npm run build` limpios. `npm run smoke` no se pudo ejecutar: empaqueta el tarball y corre `npm install` en un proyecto temporal, que requiere `NODE_AUTH_TOKEN` contra GitHub Packages (no disponible en esta sesión). `tilcai-core@0.3.0` se copió desde el `node_modules` de un checkout hermano para desarrollo/pruebas locales porque la sesión no tiene credenciales para el registro privado; `package-lock.json` **no** se regeneró (necesita un `npm install` real con token antes de mergear). Sin publicación, sin push, sin PR.
+
 ## 2026-10-13T17:00:00Z · saulchoque123 · Claude Code (Sonnet 5.5)
 
 - **Sesión:** https://claude.ai/code/session_01FL1WLWxeWuu3Apnn184CXF
